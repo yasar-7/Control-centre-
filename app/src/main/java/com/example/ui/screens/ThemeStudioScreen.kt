@@ -317,8 +317,14 @@ fun ThemeStudioScreen(
                     ToggleRow("Show Floating Shortcut", theme.floatingButtonVisible) { v ->
                         viewModel.repository.updateTheme { it.copy(floatingButtonVisible = v) }
                     }
-                    ToggleRow("Enable Edge Panel Trigger", theme.edgePanelEnabled) { v ->
+                    ToggleRow("Enable Top-Right / Edge Pull Trigger", theme.edgePanelEnabled) { v ->
                         viewModel.repository.updateTheme { it.copy(edgePanelEnabled = v) }
+                    }
+                    ToggleRow("Show Connectivity Cluster in Overlay", theme.showConnectivityHeader) { v ->
+                        viewModel.repository.updateTheme { it.copy(showConnectivityHeader = v) }
+                    }
+                    ToggleRow("Show Sound & Brightness Sliders", theme.showAudioSlidersInOverlay) { v ->
+                        viewModel.repository.updateTheme { it.copy(showAudioSlidersInOverlay = v) }
                     }
                     ToggleRow("UI Animations", theme.animationsEnabled) { v ->
                         viewModel.repository.updateTheme { it.copy(animationsEnabled = v) }

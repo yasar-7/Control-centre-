@@ -23,6 +23,15 @@ import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.AccessibilityNew
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.RemoveRedEye
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -37,7 +46,9 @@ object SonicIconMapper {
         "wifi", "bluetooth", "flashlight", "bolt", "dnd", "volume", "rotate",
         "battery", "cell", "hotspot", "airplane", "nfc", "location", "dark_mode",
         "headphones", "storage", "screenshot", "videocam", "clock", "memory",
-        "music", "brightness", "notifications", "web", "apps", "widgets", "tune"
+        "music", "brightness", "notifications", "web", "apps", "widgets", "tune",
+        "eye_comfort", "cast", "vpn", "sync", "accessibility", "settings",
+        "calculator", "camera", "alarm"
     )
 
     fun iconFor(key: String): ImageVector = when (key) {
@@ -68,6 +79,15 @@ object SonicIconMapper {
         "web" -> Icons.Rounded.Language
         "apps" -> Icons.Rounded.Apps
         "widgets" -> Icons.Rounded.Widgets
+        "eye_comfort" -> Icons.Rounded.RemoveRedEye
+        "cast" -> Icons.Rounded.Cast
+        "vpn" -> Icons.Rounded.VpnKey
+        "sync" -> Icons.Rounded.Sync
+        "accessibility" -> Icons.Rounded.AccessibilityNew
+        "settings" -> Icons.Rounded.Settings
+        "calculator" -> Icons.Rounded.Calculate
+        "camera" -> Icons.Rounded.PhotoCamera
+        "alarm" -> Icons.Rounded.Alarm
         else -> Icons.Rounded.Tune
     }
 

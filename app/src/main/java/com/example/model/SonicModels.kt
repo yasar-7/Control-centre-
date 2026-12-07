@@ -40,6 +40,16 @@ enum class TileActionType(val id: String, val label: String) {
     OPEN_BATTERY_SAVER("open_battery_saver", "Battery Saver"),
     OPEN_DARK_MODE("open_dark_mode", "Dark Mode"),
     OPEN_DISPLAY_SETTINGS("open_display", "Display Settings"),
+    OPEN_EYE_COMFORT("open_eye_comfort", "Eye Comfort"),
+    OPEN_CAST("open_cast", "Screencast / Cast"),
+    OPEN_VPN("open_vpn", "VPN"),
+    OPEN_SYNC_SETTINGS("open_sync", "Auto-Sync"),
+    OPEN_ACCESSIBILITY("open_accessibility", "Accessibility"),
+    OPEN_SOUND_SETTINGS("open_sound_settings", "Sound Settings"),
+    OPEN_SYSTEM_SETTINGS("open_system_settings", "Device Settings"),
+    OPEN_CALCULATOR("open_calculator", "Calculator"),
+    OPEN_CAMERA("open_camera", "Camera"),
+    OPEN_ALARMS("open_alarms", "Alarms & Clock"),
     OPEN_STORAGE("open_storage", "Storage Info"),
     OPEN_SCREENSHOT_GUIDE("open_screenshot", "Screenshot Helper"),
     OPEN_SCREEN_RECORDER("open_screen_recorder", "Screen Recorder"),
@@ -128,10 +138,11 @@ data class SonicWidgetConfig(
 
 enum class EdgeSide(val id: String, val label: String) {
     RIGHT("right", "Right Edge"),
-    LEFT("left", "Left Edge");
+    LEFT("left", "Left Edge"),
+    TOP_RIGHT("top_right", "Top-Right Pull");
 
     companion object {
-        fun fromId(id: String): EdgeSide = entries.firstOrNull { it.id == id } ?: RIGHT
+        fun fromId(id: String): EdgeSide = entries.firstOrNull { it.id == id } ?: TOP_RIGHT
     }
 }
 
@@ -157,15 +168,17 @@ data class SonicThemeConfig(
     val layoutStyleId: String = "expanded",
     val animationsEnabled: Boolean = true,
     val blurEffectsEnabled: Boolean = true,
-    val edgeTriggerSideId: String = "right",
+    val edgeTriggerSideId: String = "top_right",
     val edgePanelEnabled: Boolean = true,
     val floatingButtonVisible: Boolean = true,
-    val floatingButtonSizeDp: Int = 54,
+    val floatingButtonSizeDp: Int = 52,
     val floatingButtonOpacity: Float = 0.88f,
     val floatingButtonXFraction: Float = 0.92f,
     val floatingButtonYFraction: Float = 0.42f,
     val gameControlsEnabled: Boolean = true,
-    val swipeDownOpenEnabled: Boolean = true
+    val swipeDownOpenEnabled: Boolean = true,
+    val showConnectivityHeader: Boolean = true,
+    val showAudioSlidersInOverlay: Boolean = true
 )
 
 data class SonicBundleConfig(

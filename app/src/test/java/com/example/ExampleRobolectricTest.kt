@@ -38,8 +38,10 @@ class ExampleRobolectricTest {
         val encoded = SonicConfigCodec.encodeBundle(defaultBundle)
         val decoded = SonicConfigCodec.decodeAndValidateBundle(encoded)
         assertTrue(decoded.isSuccess)
+        assertEquals(28, decoded.getOrThrow().tiles.size)
         assertEquals(defaultBundle.tiles.size, decoded.getOrThrow().tiles.size)
         assertEquals(defaultBundle.widgets.size, decoded.getOrThrow().widgets.size)
+        assertEquals("top_right", decoded.getOrThrow().theme.edgeTriggerSideId)
 
         val unsafeThemeJson = """
             {"schemaVersion": 1, "name": "Bad", "accentHex": "not_a_color", "secondaryHex": "#2979FF"}

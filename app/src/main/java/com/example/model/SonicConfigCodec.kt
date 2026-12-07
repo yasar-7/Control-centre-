@@ -92,6 +92,8 @@ object SonicConfigCodec {
         put("floatingButtonYFraction", theme.floatingButtonYFraction.toDouble())
         put("gameControlsEnabled", theme.gameControlsEnabled)
         put("swipeDownOpenEnabled", theme.swipeDownOpenEnabled)
+        put("showConnectivityHeader", theme.showConnectivityHeader)
+        put("showAudioSlidersInOverlay", theme.showAudioSlidersInOverlay)
     }
 
     fun decodeAndValidateTheme(jsonString: String): Result<SonicThemeConfig> = runCatching {
@@ -124,17 +126,19 @@ object SonicConfigCodec {
             },
             animationsEnabled = obj.optBoolean("animationsEnabled", true),
             blurEffectsEnabled = obj.optBoolean("blurEffectsEnabled", true),
-            edgeTriggerSideId = obj.optString("edgeTriggerSideId", "right").let {
-                if (it in setOf("left", "right")) it else "right"
+            edgeTriggerSideId = obj.optString("edgeTriggerSideId", "top_right").let {
+                if (it in setOf("left", "right", "top_right")) it else "top_right"
             },
             edgePanelEnabled = obj.optBoolean("edgePanelEnabled", true),
             floatingButtonVisible = obj.optBoolean("floatingButtonVisible", true),
-            floatingButtonSizeDp = obj.optInt("floatingButtonSizeDp", 54).coerceIn(36, 84),
+            floatingButtonSizeDp = obj.optInt("floatingButtonSizeDp", 52).coerceIn(36, 84),
             floatingButtonOpacity = obj.optDouble("floatingButtonOpacity", 0.88).toFloat().coerceIn(0.20f, 1.0f),
             floatingButtonXFraction = obj.optDouble("floatingButtonXFraction", 0.92).toFloat().coerceIn(0.0f, 1.0f),
             floatingButtonYFraction = obj.optDouble("floatingButtonYFraction", 0.42).toFloat().coerceIn(0.05f, 0.95f),
             gameControlsEnabled = obj.optBoolean("gameControlsEnabled", true),
-            swipeDownOpenEnabled = obj.optBoolean("swipeDownOpenEnabled", true)
+            swipeDownOpenEnabled = obj.optBoolean("swipeDownOpenEnabled", true),
+            showConnectivityHeader = obj.optBoolean("showConnectivityHeader", true),
+            showAudioSlidersInOverlay = obj.optBoolean("showAudioSlidersInOverlay", true)
         )
     }
 
@@ -276,7 +280,17 @@ object SonicConfigCodec {
         ControlTileConfig("audio_out", "Audio Output", "Speaker / BT", TileCategory.SOUND, "headphones", "#00E5FF", true, TileSize.COMPACT_1X1, 14, TileActionType.OPEN_AUDIO_OUTPUT),
         ControlTileConfig("storage", "Storage", "Disk Usage", TileCategory.SYSTEM, "storage", "#29B6F6", true, TileSize.COMPACT_1X1, 15, TileActionType.OPEN_STORAGE),
         ControlTileConfig("screenshot", "Screenshot", "Capture Helper", TileCategory.DEVICE, "screenshot", "#FFAB40", true, TileSize.COMPACT_1X1, 16, TileActionType.OPEN_SCREENSHOT_GUIDE),
-        ControlTileConfig("screen_record", "Screen Rec", "System Capture", TileCategory.DEVICE, "videocam", "#FF5252", true, TileSize.COMPACT_1X1, 17, TileActionType.OPEN_SCREEN_RECORDER)
+        ControlTileConfig("screen_record", "Screen Rec", "System Capture", TileCategory.DEVICE, "videocam", "#FF5252", true, TileSize.COMPACT_1X1, 17, TileActionType.OPEN_SCREEN_RECORDER),
+        ControlTileConfig("eye_comfort", "Eye Comfort", "Night Light", TileCategory.DEVICE, "eye_comfort", "#FFB300", true, TileSize.COMPACT_1X1, 18, TileActionType.OPEN_EYE_COMFORT),
+        ControlTileConfig("cast", "Screencast", "Wireless Display", TileCategory.CONNECTIVITY, "cast", "#00E5FF", true, TileSize.COMPACT_1X1, 19, TileActionType.OPEN_CAST),
+        ControlTileConfig("volume_mixer", "Volume Mixer", "All Streams", TileCategory.SOUND, "volume", "#2979FF", true, TileSize.COMPACT_1X1, 20, TileActionType.OPEN_VOLUME_PANEL, longPressActionType = TileActionType.OPEN_SOUND_SETTINGS),
+        ControlTileConfig("vpn", "VPN", "Tunnel Settings", TileCategory.CONNECTIVITY, "vpn", "#7C4DFF", true, TileSize.COMPACT_1X1, 21, TileActionType.OPEN_VPN),
+        ControlTileConfig("auto_sync", "Auto-Sync", "Accounts & Sync", TileCategory.SYSTEM, "sync", "#26C6DA", true, TileSize.COMPACT_1X1, 22, TileActionType.OPEN_SYNC_SETTINGS),
+        ControlTileConfig("calculator", "Calculator", "Quick Math", TileCategory.SHORTCUT, "calculator", "#00E676", true, TileSize.COMPACT_1X1, 23, TileActionType.OPEN_CALCULATOR),
+        ControlTileConfig("camera", "Camera", "Quick Snap", TileCategory.SHORTCUT, "camera", "#FF4081", true, TileSize.COMPACT_1X1, 24, TileActionType.OPEN_CAMERA),
+        ControlTileConfig("alarms", "Clock & Alarm", "Alarms & Timers", TileCategory.SHORTCUT, "alarm", "#FFAB40", true, TileSize.COMPACT_1X1, 25, TileActionType.OPEN_ALARMS),
+        ControlTileConfig("accessibility", "Accessibility", "Display & Touch", TileCategory.SYSTEM, "accessibility", "#40C4FF", true, TileSize.COMPACT_1X1, 26, TileActionType.OPEN_ACCESSIBILITY),
+        ControlTileConfig("settings", "Settings", "System Settings", TileCategory.SYSTEM, "settings", "#90CAF9", true, TileSize.COMPACT_1X1, 27, TileActionType.OPEN_SYSTEM_SETTINGS)
     )
 
     fun defaultWidgets(): List<SonicWidgetConfig> = listOf(

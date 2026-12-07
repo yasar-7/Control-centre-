@@ -30,6 +30,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -246,6 +251,42 @@ fun ResourceModeScreen(
                     DiagnosticRow("Battery & Temp", "${telemetry.batteryPercent}% • ${telemetry.batteryTempCelsius}°C (${telemetry.batteryHealthLabel})")
                     DiagnosticRow("Storage Available", String.format(Locale.US, "%.1f GB", freeGb))
                     DiagnosticRow("Overlay Service", if (overlayActive) "Running" else "Stopped (0 overhead)")
+                }
+            }
+        }
+
+        // Realme UI / Gaming Control Centre Setup Note
+        item {
+            val context = LocalContext.current
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Realme UI & Low-RAM Gaming Setup", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "SONIC provides a Top-Right Pull trigger and floating Control Centre over supported apps and games. Android/Realme UI reserves the system status bar shade on lock/secure screens, so use Top-Right Pull or the Floating Bubble as your daily Control Centre. For smooth gaming on Realme 8 5G, allow background activity for SONIC while Eco Mode pauses animations and telemetry automatically.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = Uri.parse("package:${context.packageName}")
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Open SONIC Battery & App Info Settings")
+                    }
                 }
             }
         }

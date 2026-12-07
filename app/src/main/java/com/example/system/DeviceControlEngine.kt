@@ -476,6 +476,16 @@ class DeviceControlEngine(
             TileActionType.OPEN_LOCATION -> openSettingsIntent(Settings.ACTION_LOCATION_SOURCE_SETTINGS, "Location Settings")
             TileActionType.OPEN_BATTERY_SAVER -> openSettingsIntent(Settings.ACTION_BATTERY_SAVER_SETTINGS, "Battery Saver")
             TileActionType.OPEN_DARK_MODE, TileActionType.OPEN_DISPLAY_SETTINGS -> openSettingsIntent(Settings.ACTION_DISPLAY_SETTINGS, "Display & Dark Mode")
+            TileActionType.OPEN_EYE_COMFORT -> openSettingsIntent(Settings.ACTION_NIGHT_DISPLAY_SETTINGS, "Eye Comfort / Night Light", Settings.ACTION_DISPLAY_SETTINGS)
+            TileActionType.OPEN_CAST -> openSettingsIntent("android.settings.CAST_SETTINGS", "Wireless Display / Cast", Settings.ACTION_DISPLAY_SETTINGS)
+            TileActionType.OPEN_VPN -> openSettingsIntent(Settings.ACTION_VPN_SETTINGS, "VPN Settings", Settings.ACTION_WIRELESS_SETTINGS)
+            TileActionType.OPEN_SYNC_SETTINGS -> openSettingsIntent(Settings.ACTION_SYNC_SETTINGS, "Account Sync Settings", Settings.ACTION_SETTINGS)
+            TileActionType.OPEN_ACCESSIBILITY -> openSettingsIntent(Settings.ACTION_ACCESSIBILITY_SETTINGS, "Accessibility Settings")
+            TileActionType.OPEN_SOUND_SETTINGS -> openSettingsIntent(Settings.ACTION_SOUND_SETTINGS, "Sound & Vibration Settings")
+            TileActionType.OPEN_SYSTEM_SETTINGS -> openSettingsIntent(Settings.ACTION_SETTINGS, "System Settings")
+            TileActionType.OPEN_CALCULATOR -> launchCategoryOrAction(Intent.CATEGORY_APP_CALCULATOR, "Calculator")
+            TileActionType.OPEN_CAMERA -> openSettingsIntent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, "Camera")
+            TileActionType.OPEN_ALARMS -> openSettingsIntent(android.provider.AlarmClock.ACTION_SHOW_ALARMS, "Clock & Alarms")
             TileActionType.OPEN_STORAGE -> openSettingsIntent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS, "Storage Info")
             TileActionType.OPEN_SCREENSHOT_GUIDE -> ActionOutcome(true, "Use Power + Volume Down or system Quick Settings for screen capture")
             TileActionType.OPEN_SCREEN_RECORDER -> openSettingsIntent(Settings.ACTION_DISPLAY_SETTINGS, "Use system Screen Record tile or MediaProjection prompt")
@@ -522,6 +532,18 @@ class DeviceControlEngine(
             ActionOutcome(true, "Opened shortcut link")
         }.getOrElse {
             ActionOutcome(false, "No browser available to open URL")
+        }
+    }
+
+    private fun launchCategoryOrAction(category: String, label: String): ActionOutcome {
+        val intent = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            context.startActivity(intent)
+            ActionOutcome(true, "Opened $label")
+        }.getOrElse {
+            ActionOutcome(false, "$label app not found on device")
         }
     }
 

@@ -124,6 +124,7 @@ fun ControlCentreScreen(
     var showAddTileDialog by remember { mutableStateOf(false) }
     var showNotifHistory by remember { mutableStateOf(false) }
     var expandedAudioSliders by remember { mutableStateOf(false) }
+    var editingTile by remember { mutableStateOf<ControlTileConfig?>(null) }
 
     val theme = config.theme
     val notifListenerGranted = permissions.firstOrNull { it.id == "notification_listener" }?.isGranted == true
@@ -394,6 +395,12 @@ fun ControlCentreScreen(
                                 if (isEditingTiles) {
                                     Row {
                                         IconButton(
+                                            onClick = { editingTile = tile },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.Tune, contentDescription = "Customize tile", modifier = Modifier.size(16.dp))
+                                        }
+                                        IconButton(
                                             onClick = { viewModel.repository.moveTile(tile.id, -1) },
                                             modifier = Modifier.size(32.dp)
                                         ) {
@@ -598,6 +605,19 @@ fun ControlCentreScreen(
                 viewModel.repository.addCustomTile(tile)
                 showAddTileDialog = false
                 viewModel.showMessage("Added '${tile.title}' tile")
+            }
+        )
+    }
+
+    editingTile?.let { target ->
+        TileEditorDialog(
+            tile = target,
+            installedApps = installedApps,
+            onDismiss = { editingTile = null },
+            onSave = { updated ->
+                viewModel.repository.updateTile(updated)
+                editingTile = null
+                viewModel.showMessage("Updated '${updated.title}' tile")
             }
         )
     }
