@@ -312,15 +312,15 @@ fun ThemeStudioScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Floating Shortcut & Edge Panel", style = MaterialTheme.typography.titleMedium)
+                    Text("Swipe-Down Shade & Floating Shortcut", style = MaterialTheme.typography.titleMedium)
 
-                    ToggleRow("Show Floating Shortcut", theme.floatingButtonVisible) { v ->
+                    ToggleRow("Show Floating Shortcut Bubble", theme.floatingButtonVisible) { v ->
                         viewModel.repository.updateTheme { it.copy(floatingButtonVisible = v) }
                     }
-                    ToggleRow("Enable Top-Right / Edge Pull Trigger", theme.edgePanelEnabled) { v ->
+                    ToggleRow("Enable Top Bar Pull-Down Trigger", theme.edgePanelEnabled) { v ->
                         viewModel.repository.updateTheme { it.copy(edgePanelEnabled = v) }
                     }
-                    ToggleRow("Show Connectivity Cluster in Overlay", theme.showConnectivityHeader) { v ->
+                    ToggleRow("Show Connectivity Cluster in Shade", theme.showConnectivityHeader) { v ->
                         viewModel.repository.updateTheme { it.copy(showConnectivityHeader = v) }
                     }
                     ToggleRow("Show Sound & Brightness Sliders", theme.showAudioSlidersInOverlay) { v ->
@@ -329,12 +329,15 @@ fun ThemeStudioScreen(
                     ToggleRow("UI Animations", theme.animationsEnabled) { v ->
                         viewModel.repository.updateTheme { it.copy(animationsEnabled = v) }
                     }
-                    ToggleRow("Game-Mode Floating Controls", theme.gameControlsEnabled) { v ->
+                    ToggleRow("Game-Mode Controls", theme.gameControlsEnabled) { v ->
                         viewModel.repository.updateTheme { it.copy(gameControlsEnabled = v) }
                     }
 
-                    Text("Edge Side", style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Pull Trigger Position", style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         EdgeSide.entries.forEach { side ->
                             FilterChip(
                                 selected = theme.edgeTriggerSideId == side.id,

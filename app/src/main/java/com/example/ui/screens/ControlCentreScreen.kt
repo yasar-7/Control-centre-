@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
 import android.media.AudioManager
+import android.os.Build
+import android.provider.Settings
 import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -88,6 +91,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.model.ControlTileConfig
 import com.example.model.DeviceTelemetry
@@ -97,6 +102,9 @@ import com.example.model.TileActionType
 import com.example.model.TileCategory
 import com.example.model.TileSize
 import com.example.ui.SonicViewModel
+import com.example.ui.components.FlagshipCapsuleSlider
+import com.example.ui.components.MusicAndEarbudDeck
+import com.example.ui.components.SonicControlCentreShade
 import com.example.ui.components.SonicIconMapper
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -118,15 +126,23 @@ fun ControlCentreScreen(
     val notifHistory by viewModel.notificationHistory.collectAsState()
     val installedApps by viewModel.installedApps.collectAsState()
     val permissions by viewModel.permissionStatuses.collectAsState()
+    val savedThemes by viewModel.savedThemes.collectAsState()
 
     var selectedCategory by remember { mutableStateOf<TileCategory?>(null) }
     var isEditingTiles by remember { mutableStateOf(false) }
     var showAddTileDialog by remember { mutableStateOf(false) }
     var showNotifHistory by remember { mutableStateOf(false) }
     var expandedAudioSliders by remember { mutableStateOf(false) }
+    var showFullShadePreview by remember { mutableStateOf(false) }
     var editingTile by remember { mutableStateOf<ControlTileConfig?>(null) }
 
+    BackHandler(enabled = showFullShadePreview) {
+        showFullShadePreview = false
+    }
+
     val theme = config.theme
+    val accent = SonicIconMapper.parseHexColor(theme.accentHex)
+    val secondary = SonicIconMapper.parseHexColor(theme.secondaryHex, Color(0xFF2979FF))
     val notifListenerGranted = permissions.firstOrNull { it.id == "notification_listener" }?.isGranted == true
     val timeText = remember(telemetry.batteryPercent) {
         SimpleDateFormat("EEE, MMM d • h:mm a", Locale.getDefault()).format(Date())
@@ -235,7 +251,7 @@ fun ControlCentreScreen(
                             ) {
                                 Icon(Icons.Rounded.Layers, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (overlayActive) "Overlay On" else "Start Overlay")
+                                Text(if (overlayActive) "Swipe Shade On" else "Enable Swipe Shade")
                             }
 
                             FilledTonalButton(
@@ -250,13 +266,64 @@ fun ControlCentreScreen(
                             }
                         }
 
+                        FilledTonalButton(
+                            onClick = { showFullShadePreview = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("open_shade_preview_button")
+                        ) {
+                            Text("Open Flagship Control Centre Shade")
+                        }
+
                         if (overlayActive) {
                             OutlinedButton(
                                 onClick = { viewModel.openOverlayPanelNow() },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Summon Floating Panel Preview")
+                                Text("Pull Down Over Supported Apps Now")
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 1b. Quick Phone-Like Theme Switcher Strip
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                savedThemes.forEach { preset ->
+                    val dot = SonicIconMapper.parseHexColor(preset.accentHex)
+                    val selected = preset.id == theme.id
+                    Surface(
+                        onClick = {
+                            viewModel.repository.applyTheme(preset)
+                            viewModel.showMessage("Applied '${preset.name}'")
+                        },
+                        shape = CircleShape,
+                        color = if (selected) dot.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.border(
+                            width = if (selected) 1.5.dp else 0.dp,
+                            color = if (selected) dot else Color.Transparent,
+                            shape = CircleShape
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(dot)
+                            )
+                            Text(preset.name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         }
                     }
                 }
@@ -442,118 +509,85 @@ fun ControlCentreScreen(
             }
         }
 
-        // 3. Advanced Audio & Display Engine Card
+        // 3. Premium Music, Earbud & Audio/Display Engine
         item {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Audio & Display Engine", style = MaterialTheme.typography.titleMedium)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(Icons.Rounded.Headphones, contentDescription = null, modifier = Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
-                                Text(
-                                    text = "Output: ${telemetry.audioOutputSummary}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        TextButton(onClick = { expandedAudioSliders = !expandedAudioSliders }) {
-                            Text(if (expandedAudioSliders) "Compact" else "All Sliders")
-                        }
-                    }
-
-                    // Media Playback Controls
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (telemetry.isMediaPlaying) "Media Active" else "Media Deck Ready",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                MusicAndEarbudDeck(
+                    telemetry = telemetry,
+                    accent = accent,
+                    secondary = secondary,
+                    cornerRadiusDp = theme.tileCornerRadiusDp,
+                    lowResourceMode = eco.isActive,
+                    onMediaKey = { viewModel.dispatchMediaKey(it) },
+                    onOpenEqualizer = {
+                        viewModel.showMessage(viewModel.repository.deviceControlEngine.openEqualizerPanel().message)
+                    },
+                    onOpenAudioOutput = {
+                        viewModel.repository.deviceControlEngine.openSettingsIntent(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Settings.Panel.ACTION_VOLUME else Settings.ACTION_BLUETOOTH_SETTINGS,
+                            "Audio Output",
+                            Settings.ACTION_BLUETOOTH_SETTINGS
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilledTonalIconButton(onClick = { viewModel.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }) {
-                                Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous track")
-                            }
-                            FilledTonalIconButton(onClick = { viewModel.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }) {
-                                Icon(
-                                    imageVector = if (telemetry.isMediaPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = "Play or pause media"
-                                )
-                            }
-                            FilledTonalIconButton(onClick = { viewModel.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }) {
-                                Icon(Icons.Rounded.SkipNext, contentDescription = "Next track")
+                    },
+                    onOpenBluetooth = {
+                        viewModel.repository.deviceControlEngine.openSettingsIntent(
+                            Settings.ACTION_BLUETOOTH_SETTINGS,
+                            "Earbuds & Bluetooth"
+                        )
+                    }
+                )
+
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Display & Volume Mixers", style = MaterialTheme.typography.titleMedium)
+                            TextButton(onClick = { expandedAudioSliders = !expandedAudioSliders }) {
+                                Text(if (expandedAudioSliders) "Compact" else "All Sliders")
                             }
                         }
-                    }
 
-                    // Media Volume
-                    AudioSliderRow(
-                        label = "Media (${telemetry.mediaVolume}/${telemetry.mediaMax})",
-                        value = telemetry.mediaVolume,
-                        max = telemetry.mediaMax,
-                        onValueChange = { viewModel.setStreamVolume(AudioManager.STREAM_MUSIC, it) }
-                    )
-
-                    // Display Brightness
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(Icons.Rounded.Brightness6, contentDescription = "Brightness", modifier = Modifier.size(20.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Brightness (${telemetry.brightnessPercent}%)", style = MaterialTheme.typography.bodyMedium)
-                            Slider(
-                                value = telemetry.brightnessPercent.toFloat(),
-                                onValueChange = { viewModel.setBrightness(it.roundToInt()) },
-                                valueRange = 5f..100f
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            FlagshipCapsuleSlider(
+                                label = "Brightness",
+                                valueText = "${telemetry.brightnessPercent}%",
+                                progress = (telemetry.brightnessPercent / 100f).coerceIn(0.05f, 1f),
+                                icon = Icons.Rounded.Brightness6,
+                                accent = Color(0xFFFFB300),
+                                modifier = Modifier.weight(1f),
+                                onProgressChange = { frac ->
+                                    viewModel.setBrightness((frac * 100f).roundToInt().coerceIn(5, 100))
+                                }
+                            )
+                            FlagshipCapsuleSlider(
+                                label = "Media",
+                                valueText = "${telemetry.mediaVolume}/${telemetry.mediaMax}",
+                                progress = (telemetry.mediaVolume.toFloat() / telemetry.mediaMax.coerceAtLeast(1)).coerceIn(0f, 1f),
+                                icon = Icons.Rounded.VolumeUp,
+                                accent = accent,
+                                modifier = Modifier.weight(1f),
+                                onProgressChange = { frac ->
+                                    viewModel.setStreamVolume(
+                                        AudioManager.STREAM_MUSIC,
+                                        (frac * telemetry.mediaMax).roundToInt().coerceIn(0, telemetry.mediaMax)
+                                    )
+                                }
                             )
                         }
-                    }
 
-                    if (expandedAudioSliders) {
-                        AudioSliderRow(
-                            label = "Ring (${telemetry.ringVolume}/${telemetry.ringMax})",
-                            value = telemetry.ringVolume,
-                            max = telemetry.ringMax,
-                            onValueChange = { viewModel.setStreamVolume(AudioManager.STREAM_RING, it) }
-                        )
-                        AudioSliderRow(
-                            label = "Notifications (${telemetry.notificationVolume}/${telemetry.notificationMax})",
-                            value = telemetry.notificationVolume,
-                            max = telemetry.notificationMax,
-                            onValueChange = { viewModel.setStreamVolume(AudioManager.STREAM_NOTIFICATION, it) }
-                        )
-                        AudioSliderRow(
-                            label = "Alarm (${telemetry.alarmVolume}/${telemetry.alarmMax})",
-                            value = telemetry.alarmVolume,
-                            max = telemetry.alarmMax,
-                            onValueChange = { viewModel.setStreamVolume(AudioManager.STREAM_ALARM, it) }
-                        )
-                        AudioSliderRow(
-                            label = "Call (${telemetry.callVolume}/${telemetry.callMax})",
-                            value = telemetry.callVolume,
-                            max = telemetry.callMax,
-                            onValueChange = { viewModel.setStreamVolume(AudioManager.STREAM_VOICE_CALL, it) }
-                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -572,6 +606,33 @@ fun ControlCentreScreen(
                                 selected = telemetry.ringerMode == AudioManager.RINGER_MODE_SILENT,
                                 onClick = { viewModel.setRingerMode(AudioManager.RINGER_MODE_SILENT) },
                                 label = { Text("Silent") }
+                            )
+                        }
+
+                        if (expandedAudioSliders) {
+                            AudioSliderRow(
+                                label = "Ring (${telemetry.ringVolume}/${telemetry.ringMax})",
+                                value = telemetry.ringVolume,
+                                max = telemetry.ringMax,
+                                onValueChange = { viewModel.setStreamVolume(AudioManager.STREAM_RING, it) }
+                            )
+                            AudioSliderRow(
+                                label = "Notifications (${telemetry.notificationVolume}/${telemetry.notificationMax})",
+                                value = telemetry.notificationVolume,
+                                max = telemetry.notificationMax,
+                                onValueChange = { viewModel.setStreamVolume(AudioManager.STREAM_NOTIFICATION, it) }
+                            )
+                            AudioSliderRow(
+                                label = "Alarm (${telemetry.alarmVolume}/${telemetry.alarmMax})",
+                                value = telemetry.alarmVolume,
+                                max = telemetry.alarmMax,
+                                onValueChange = { viewModel.setStreamVolume(AudioManager.STREAM_ALARM, it) }
+                            )
+                            AudioSliderRow(
+                                label = "Call (${telemetry.callVolume}/${telemetry.callMax})",
+                                value = telemetry.callVolume,
+                                max = telemetry.callMax,
+                                onValueChange = { viewModel.setStreamVolume(AudioManager.STREAM_VOICE_CALL, it) }
                             )
                         }
                     }
@@ -620,6 +681,26 @@ fun ControlCentreScreen(
                 viewModel.showMessage("Updated '${updated.title}' tile")
             }
         )
+    }
+
+    if (showFullShadePreview) {
+        Dialog(
+            onDismissRequest = { showFullShadePreview = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
+        ) {
+            SonicControlCentreShade(
+                repository = viewModel.repository,
+                config = config,
+                telemetry = telemetry,
+                eco = eco,
+                savedThemes = savedThemes,
+                onDismiss = { showFullShadePreview = false },
+                onOpenCustomizer = { showFullShadePreview = false }
+            )
+        }
     }
 }
 

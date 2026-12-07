@@ -127,7 +127,7 @@ object SonicConfigCodec {
             animationsEnabled = obj.optBoolean("animationsEnabled", true),
             blurEffectsEnabled = obj.optBoolean("blurEffectsEnabled", true),
             edgeTriggerSideId = obj.optString("edgeTriggerSideId", "top_right").let {
-                if (it in setOf("left", "right", "top_right")) it else "top_right"
+                if (it in setOf("left", "right", "top_right", "top_full")) it else "top_right"
             },
             edgePanelEnabled = obj.optBoolean("edgePanelEnabled", true),
             floatingButtonVisible = obj.optBoolean("floatingButtonVisible", true),
@@ -338,6 +338,24 @@ object SonicConfigCodec {
             secondaryHex = "#7C4DFF",
             fontId = "space_grotesk",
             panelOpacity = 0.84f
+        ),
+        SonicThemeConfig(
+            id = "obsidian_gold",
+            name = "Obsidian Gold",
+            themeModeId = "dark",
+            accentHex = "#FFB300",
+            secondaryHex = "#FF6D00",
+            fontId = "outfit",
+            tileCornerRadiusDp = 24
+        ),
+        SonicThemeConfig(
+            id = "neon_prism",
+            name = "Neon Prism",
+            themeModeId = "transparent",
+            accentHex = "#FF4081",
+            secondaryHex = "#7C4DFF",
+            fontId = "space_grotesk",
+            panelOpacity = 0.88f
         )
     )
 }

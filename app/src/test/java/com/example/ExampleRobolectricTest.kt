@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -41,7 +42,8 @@ class ExampleRobolectricTest {
         assertEquals(28, decoded.getOrThrow().tiles.size)
         assertEquals(defaultBundle.tiles.size, decoded.getOrThrow().tiles.size)
         assertEquals(defaultBundle.widgets.size, decoded.getOrThrow().widgets.size)
-        assertEquals("top_right", decoded.getOrThrow().theme.edgeTriggerSideId)
+        assertEquals("top_full", decoded.getOrThrow().theme.edgeTriggerSideId)
+        assertEquals(6, SonicConfigCodec.presetThemes().size)
 
         val unsafeThemeJson = """
             {"schemaVersion": 1, "name": "Bad", "accentHex": "not_a_color", "secondaryHex": "#2979FF"}
@@ -82,6 +84,17 @@ class ExampleRobolectricTest {
         val pm = PermissionManager(context)
         val statuses = pm.getAllStatuses()
         assertEquals(7, statuses.size)
+    }
+
+    @Test
+    fun `flagship control centre shade preview opens cleanly`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("open_shade_preview_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("flagship_control_centre_shade").assertIsDisplayed()
+        composeRule.onNodeWithText("Mobile Data").assertIsDisplayed()
+        composeRule.onNodeWithText("Share Internet").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("Obsidian Gold").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test

@@ -394,7 +394,11 @@ class SonicRepository private constructor(context: Context) {
                         SonicConfigCodec.decodeAndValidateTheme(arr.getJSONObject(i).toString()).getOrNull()
                     }
                 }.getOrNull()
-                if (!parsed.isNullOrEmpty()) return parsed
+                if (!parsed.isNullOrEmpty()) {
+                    val existingIds = parsed.map { it.id }.toSet()
+                    val missingPresets = SonicConfigCodec.presetThemes().filterNot { existingIds.contains(it.id) }
+                    return parsed + missingPresets
+                }
             }
         }
         return SonicConfigCodec.presetThemes()

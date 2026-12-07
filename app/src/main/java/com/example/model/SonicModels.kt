@@ -137,9 +137,10 @@ data class SonicWidgetConfig(
 )
 
 enum class EdgeSide(val id: String, val label: String) {
+    TOP_RIGHT("top_right", "Top-Right Pull"),
+    TOP_FULL("top_full", "Top Bar Pull"),
     RIGHT("right", "Right Edge"),
-    LEFT("left", "Left Edge"),
-    TOP_RIGHT("top_right", "Top-Right Pull");
+    LEFT("left", "Left Edge");
 
     companion object {
         fun fromId(id: String): EdgeSide = entries.firstOrNull { it.id == id } ?: TOP_RIGHT
@@ -168,9 +169,9 @@ data class SonicThemeConfig(
     val layoutStyleId: String = "expanded",
     val animationsEnabled: Boolean = true,
     val blurEffectsEnabled: Boolean = true,
-    val edgeTriggerSideId: String = "top_right",
+    val edgeTriggerSideId: String = "top_full",
     val edgePanelEnabled: Boolean = true,
-    val floatingButtonVisible: Boolean = true,
+    val floatingButtonVisible: Boolean = false,
     val floatingButtonSizeDp: Int = 52,
     val floatingButtonOpacity: Float = 0.88f,
     val floatingButtonXFraction: Float = 0.92f,
@@ -261,7 +262,13 @@ data class DeviceTelemetry(
     val callMax: Int = 5,
     val brightnessPercent: Int = 50,
     val audioOutputSummary: String = "Device Speaker",
+    val audioOutputType: String = "Speaker",
+    val isEarbudConnected: Boolean = false,
+    val earbudCodecOrSampleRate: String = "",
     val isMediaPlaying: Boolean = false,
+    val mediaTitle: String = "",
+    val mediaArtist: String = "",
+    val mediaAppName: String = "",
     val sonicRamMb: Float = 0f,
     val systemAvailRamMb: Long = 0L,
     val systemTotalRamMb: Long = 0L,

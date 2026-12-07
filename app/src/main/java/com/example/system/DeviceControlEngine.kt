@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -15,6 +16,11 @@ import android.hardware.camera2.CameraManager
 import android.location.LocationManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.audiofx.AudioEffect
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -208,8 +214,9 @@ class DeviceControlEngine(
         }.getOrDefault(128)
         val brightPct = ((rawBright.coerceIn(0, 255) / 255f) * 100f).roundToInt()
 
-        val outputSummary = resolveAudioOutputSummary()
-        val mediaPlaying = runCatching { audioManager?.isMusicActive == true }.getOrDefault(false)
+        val audioDetails = resolveAudioOutputDetails()
+        val mediaSnapshot = readActiveMediaSession()
+        val mediaPlaying = mediaSnapshot.isPlaying || runCatching { audioManager?.isMusicActive == true }.getOrDefault(false)
 
         val memInfo = ActivityManager.MemoryInfo()
         activityManager?.getMemoryInfo(memInfo)
@@ -253,8 +260,14 @@ class DeviceControlEngine(
             callVolume = callVol,
             callMax = callMax,
             brightnessPercent = brightPct,
-            audioOutputSummary = outputSummary,
+            audioOutputSummary = audioDetails.deviceName,
+            audioOutputType = audioDetails.outputType,
+            isEarbudConnected = audioDetails.isEarbudOrHeadset,
+            earbudCodecOrSampleRate = audioDetails.detailBadge,
             isMediaPlaying = mediaPlaying,
+            mediaTitle = mediaSnapshot.title,
+            mediaArtist = mediaSnapshot.artist,
+            mediaAppName = mediaSnapshot.appName,
             sonicRamMb = sonicUsedHeapMb,
             systemAvailRamMb = availRamMb,
             systemTotalRamMb = totalRamMb,
@@ -268,25 +281,86 @@ class DeviceControlEngine(
     private fun streamMax(stream: Int): Int =
         runCatching { audioManager?.getStreamMaxVolume(stream)?.coerceAtLeast(1) ?: 10 }.getOrDefault(10)
 
-    private fun resolveAudioOutputSummary(): String {
+    private data class AudioOutputDetails(
+        val deviceName: String,
+        val outputType: String,
+        val isEarbudOrHeadset: Boolean,
+        val detailBadge: String
+    )
+
+    private data class MediaSnapshot(
+        val isPlaying: Boolean = false,
+        val title: String = "",
+        val artist: String = "",
+        val appName: String = ""
+    )
+
+    private fun resolveAudioOutputDetails(): AudioOutputDetails {
         val devices = runCatching { audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS) }.getOrNull()
-            ?: return "Device Speaker"
+            ?: return AudioOutputDetails("Phone Speaker", "Built-in Speaker", false, "")
+
         val btDevice = devices.firstOrNull {
             it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
                 it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    (it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER))
         }
         if (btDevice != null) {
-            val name = btDevice.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Bluetooth Audio"
-            return name
+            val name = btDevice.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Bluetooth Earbuds"
+            val typeLabel = when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && btDevice.type == AudioDeviceInfo.TYPE_BLE_HEADSET -> "LE Audio"
+                btDevice.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "BT Call Audio"
+                else -> "BT A2DP"
+            }
+            val maxRateKhz = btDevice.sampleRates.maxOrNull()?.let { "${it / 1000} kHz" } ?: ""
+            return AudioOutputDetails(
+                deviceName = name,
+                outputType = typeLabel,
+                isEarbudOrHeadset = true,
+                detailBadge = listOf(typeLabel, maxRateKhz).filter { it.isNotEmpty() }.joinToString(" • ")
+            )
         }
         val wired = devices.firstOrNull {
             it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
                 it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
                 it.type == AudioDeviceInfo.TYPE_USB_HEADSET
         }
-        if (wired != null) return "Wired Headset"
-        return "Phone Speaker"
+        if (wired != null) {
+            val name = wired.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Wired Earphones"
+            val typeLabel = if (wired.type == AudioDeviceInfo.TYPE_USB_HEADSET) "USB-C DAC" else "3.5mm Jack"
+            return AudioOutputDetails(name, typeLabel, true, typeLabel)
+        }
+        return AudioOutputDetails("Phone Speaker", "Stereo Speaker", false, "Built-in")
+    }
+
+    private fun activeMediaControllers(): List<MediaController> {
+        if (!permissionManager.hasNotificationListenerPermission()) return emptyList()
+        val msm = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager ?: return emptyList()
+        val listenerComp = ComponentName(context.packageName, "com.example.service.SonicNotificationListenerService")
+        return runCatching { msm.getActiveSessions(listenerComp) }.getOrDefault(emptyList())
+    }
+
+    private fun readActiveMediaSession(): MediaSnapshot {
+        val controllers = activeMediaControllers()
+        val primary = controllers.firstOrNull {
+            it.playbackState?.state == PlaybackState.STATE_PLAYING
+        } ?: controllers.firstOrNull() ?: return MediaSnapshot()
+
+        val meta = primary.metadata
+        val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
+        val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)?.trim()
+            ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)?.trim().orEmpty()
+        val appLabel = runCatching {
+            val ai = context.packageManager.getApplicationInfo(primary.packageName, 0)
+            context.packageManager.getApplicationLabel(ai).toString()
+        }.getOrDefault(primary.packageName)
+        val playing = primary.playbackState?.state == PlaybackState.STATE_PLAYING
+        return MediaSnapshot(
+            isPlaying = playing,
+            title = title,
+            artist = artist,
+            appName = appLabel
+        )
     }
 
     private fun readSelfCpuSeconds(): Float {
@@ -310,12 +384,46 @@ class DeviceControlEngine(
     }
 
     fun dispatchMediaKey(keyCode: Int): Boolean {
+        val controllers = activeMediaControllers()
+        val primary = controllers.firstOrNull {
+            it.playbackState?.state == PlaybackState.STATE_PLAYING
+        } ?: controllers.firstOrNull()
+        if (primary != null) {
+            val controls = primary.transportControls
+            val handled = runCatching {
+                when (keyCode) {
+                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                        if (primary.playbackState?.state == PlaybackState.STATE_PLAYING) controls.pause() else controls.play()
+                    }
+                    KeyEvent.KEYCODE_MEDIA_NEXT -> controls.skipToNext()
+                    KeyEvent.KEYCODE_MEDIA_PREVIOUS -> controls.skipToPrevious()
+                    else -> return@runCatching false
+                }
+                true
+            }.getOrDefault(false)
+            if (handled) return true
+        }
+
         val am = audioManager ?: return false
         return runCatching {
             am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
             am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
             true
         }.getOrDefault(false)
+    }
+
+    fun openEqualizerPanel(): ActionOutcome {
+        val eqIntent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+            putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+            putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val launched = runCatching {
+            context.startActivity(eqIntent)
+            true
+        }.getOrDefault(false)
+        if (launched) return ActionOutcome(true, "Opened Sound & Earbud Equalizer")
+        return openSettingsIntent(Settings.ACTION_SOUND_SETTINGS, "Sound & Earbud Settings")
     }
 
     fun setScreenBrightnessPercent(percent: Int): ActionOutcome {
