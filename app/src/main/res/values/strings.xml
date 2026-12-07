@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">SONIC</string>
+    <string name="sonic_subtitle">Universal Control Centre</string>
+    <string name="qs_tile_control_centre">SONIC Panel</string>
+    <string name="qs_tile_resource_mode">SONIC Eco</string>
+    <string name="qs_tile_flashlight">SONIC Torch</string>
+    <string name="qs_tile_dnd">SONIC Focus</string>
+    <string name="widget_sonic_control_name">SONIC One UI Hub</string>
+    <string name="widget_sonic_system_name">SONIC System Pulse</string>
+    <string name="overlay_notification_channel_name">SONIC Control Overlay</string>
+    <string name="overlay_notification_title">SONIC Control Centre Active</string>
+    <string name="overlay_notification_text">Tap to open SONIC or adjust floating controls</string>
+    <string name="overlay_notification_eco_text">Resource Mode active — low-overhead operation</string>
+    <string name="notification_listener_label">SONIC Notification Hub</string>
+    <string name="permission_overlay_title">Overlay Access</string>
+    <string name="permission_overlay_desc">Required to display SONIC floating shortcut, edge panel, and Control Centre over supported apps.</string>
+    <string name="permission_usage_title">Usage Access</string>
+    <string name="permission_usage_desc">Detects when selected games or apps open so SONIC automatically switches to low-overhead Resource Mode.</string>
+    <string name="permission_notifications_title">Notification Access</string>
+    <string name="permission_notifications_desc">Allows SONIC to display grouped notification previews, filter apps, and dismiss eligible alerts.</string>
+    <string name="permission_write_settings_title">Modify System Settings</string>
+    <string name="permission_write_settings_desc">Enables direct adjustment of screen brightness and auto-rotation from SONIC tiles and widgets.</string>
+    <string name="permission_dnd_title">Do Not Disturb Access</string>
+    <string name="permission_dnd_desc">Allows SONIC to switch ringer profiles and Do Not Disturb focus modes safely.</string>
+    <string name="permission_post_notifications_title">Post Notifications</string>
+    <string name="permission_post_notifications_desc">Keeps the optional Control Overlay service transparent and controllable from your shade.</string>
+    <string name="permission_bluetooth_title">Bluetooth Connect</string>
+    <string name="permission_bluetooth_desc">Displays connected Bluetooth audio device status and quick Bluetooth settings access.</string>
+</resources>

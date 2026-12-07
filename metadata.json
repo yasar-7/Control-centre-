@@ -1,0 +1,6 @@
+{
+  "name": "SONIC",
+  "description": "Universal Android Control Centre, Samsung One UI-style widget engine, smart app-aware resource optimizer, and live customization platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
