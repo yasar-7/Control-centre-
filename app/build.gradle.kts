@@ -16,7 +16,7 @@ android {
     applicationId = "com.aistudio.soniccontrol.qxmkzp"
     minSdk = 26
     targetSdk = 36
-    versionCode = 1
+    versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -29,7 +29,7 @@ android {
       val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
       storeFile = file(keystorePath)
       storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
+      keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "sonic"
       keyPassword = System.getenv("KEY_PASSWORD")
     }
     create("debugConfig") {
